@@ -90,7 +90,23 @@ function head(words: string[]): string[] {
   return words.slice(i);
 }
 
-export const GROOT_COMMANDS = ["refs", "def", "outline", "symbols", "rename", "mv", "map"];
+// Every command of the shell table (a test compares the two), plus `map`, which only old logs have.
+export const GROOT_COMMANDS = [
+  "def",
+  "impl",
+  "at",
+  "grep",
+  "refs",
+  "hover",
+  "brief",
+  "outline",
+  "symbols",
+  "check",
+  "rename",
+  "mv",
+  "instructions",
+  "map",
+];
 
 // `groot <command>` at the start of a segment (after `cd … &&`, `;`, `|`, env vars).
 export function grootShellCommands(cmd: string): string[] {
@@ -271,6 +287,15 @@ export const shellTouchesTsJs = (cmd: string): boolean =>
   /[\w\])@-]\.(?:tsx?|jsx?|mjs|vue)\b/.test(cmd);
 
 export const GROOT_MCP = /^mcp__groot(?:-dev)?__(.+)$/;
+
+// The key of one MCP call: the tool name, and for the one `groot` tool also its command
+// (`groot refs`), so the 0.7 server is counted per command like the shell.
+export function grootMcpKey(tool: string, input: { command?: unknown }): string {
+  if (tool !== "groot" || typeof input.command !== "string") return tool;
+  const w = input.command.trim().split(/\s+/);
+  const c = w[0] === "groot" ? w[1] : w[0];
+  return GROOT_COMMANDS.includes(c as string) ? `groot ${c}` : "groot";
+}
 
 export function resultText(content: unknown): string {
   if (typeof content === "string") return content;
@@ -491,7 +516,7 @@ export function processLine(line: string, sessionId: string, st: ScanState): voi
     const input = b.input ?? {};
     const mcp = GROOT_MCP.exec(b.name);
     if (mcp) {
-      const n = mcp[1] as string;
+      const n = grootMcpKey(mcp[1] as string, input);
       stats.grootMcp[n] = (stats.grootMcp[n] ?? 0) + 1;
       flags.grootMcp = true;
       continue;

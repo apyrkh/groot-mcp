@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import {
   checkKinds,
   finishProject,
+  GROOT_COMMANDS,
+  grootMcpKey,
   grootShellCommands,
   isSymbolPattern,
   newScanState,
@@ -12,6 +14,7 @@ import {
   shellTouchesTsJs,
   splitCommand,
 } from "../../bench/usage-scan";
+import { COMMANDS } from "../../src/shell/shell";
 
 describe("splitCommand", () => {
   test("splits on unquoted separators only", () => {
@@ -28,6 +31,22 @@ describe("grootShellCommands", () => {
       grootShellCommands("cd app && groot def a.ts 3 foo; echo x | groot outline b.ts"),
     ).toEqual(["def", "outline"]);
     expect(grootShellCommands("FOO=1 groot map")).toEqual(["map"]);
+    expect(grootShellCommands("groot brief foo && groot check a.ts; groot at a.ts:3")).toEqual([
+      "brief",
+      "check",
+      "at",
+    ]);
+  });
+  test("knows every command of the shell table", () => {
+    for (const c of Object.keys(COMMANDS)) expect(GROOT_COMMANDS).toContain(c);
+  });
+  test("an MCP call of the groot tool is counted by its command", () => {
+    expect(grootMcpKey("groot", { command: "groot refs foo" })).toBe("groot refs");
+    expect(grootMcpKey("groot", { command: " hover foo a.ts:3" })).toBe("groot hover");
+    expect(grootMcpKey("groot", { command: "groot --help" })).toBe("groot");
+    expect(grootMcpKey("groot", {})).toBe("groot");
+    expect(grootMcpKey("groot_status", {})).toBe("groot_status");
+    expect(grootMcpKey("lsp_references", { command: "x" })).toBe("lsp_references");
   });
   test("ignores mentions and unknown commands", () => {
     expect(grootShellCommands(`echo "groot refs"`)).toEqual([]);
